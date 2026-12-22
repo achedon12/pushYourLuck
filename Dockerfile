@@ -94,6 +94,10 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+# Le serveur standalone de Next écoute sur `HOSTNAME`, que Docker remplit avec
+# l'identifiant du conteneur : sans ça, il n'écoute que sur l'IP du réseau
+# Docker et le healthcheck, qui interroge 127.0.0.1, échoue en permanence.
+ENV HOSTNAME=0.0.0.0
 
 # `libstdc++` est la seule dépendance système du binaire Node sous musl
 # (elle tire `libgcc`). Sans elle, le conteneur démarre puis meurt sur un
