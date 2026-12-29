@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedTestDatabase, FIXTURE_PLAYERS, FIXTURE_FREE_RECORDS, SITE_ORIGIN } from '../fixtures';
 import { createRun, draw, bank, chooseOffer, readDeck } from '../../src/games/push-your-luck/engine';
+import { replay } from '../../src/games/push-your-luck/replay';
 import { dailySeed } from '../../src/lib/daily';
 
 /**
@@ -79,25 +80,40 @@ test.describe('envoi d’un score', () => {
     });
 
     test('ne garde qu’un score par joueur et par jour — le meilleur', async ({ request }) => {
+        // Aucune stratégie ne domine l'autre chaque jour : selon le paquet du
+        // jour, la prudence peut rapporter plus que l'audace. Les scores sont
+        // donc calculés ici en rejouant chaque partie, et c'est la meilleure
+        // qui est envoyée en premier, quelle que soit la graine.
+        const seed = dailySeed();
+        const runs = [0.01, 0.1, 0.24, 0.35, 0.5]
+            .map((threshold) => playRun(seed, threshold))
+            .map((actions) => {
+                const result = replay(seed >>> 0, actions);
+                if (!result.ok) throw new Error(`partie fabriquée rejetée : ${result.reason}`);
+                return { actions, score: result.state.score };
+            })
+            .sort((a, b) => b.score - a.score);
+        const best = runs[0];
+        const weaker = runs.find((r) => r.score < best.score);
+        if (!weaker) throw new Error(`aucune partie plus faible que ${best.score} pour la graine ${seed}`);
+
         const client = 'functional-client-0004';
-        const good = playRun(dailySeed(), 0.24);
-        const timid = playRun(dailySeed(), 0.01);
-
         const first = await (await request.post('/api/scores', submit({
-            mode: 'daily', name: 'Fabien', clientId: client, actions: good,
+            mode: 'daily', name: 'Fabien', clientId: client, actions: best.actions,
         }))).json();
+        expect(first).toMatchObject({ saved: true, score: best.score });
 
+        // La seconde partie est plus faible : elle ne doit pas écraser la
+        // première.
         const second = await (await request.post('/api/scores', submit({
-            mode: 'daily', name: 'Fabien', clientId: client, actions: timid,
+            mode: 'daily', name: 'Fabien', clientId: client, actions: weaker.actions,
         }))).json();
-
-        // La seconde partie est plus prudente, donc plus faible : elle ne doit
-        // pas écraser la première.
-        expect(second.score).toBeLessThanOrEqual(first.score);
-        if (second.score < first.score) expect(second.saved).toBe(false);
+        expect(second).toEqual({ saved: false, score: weaker.score, best: best.score });
 
         const board = await (await request.get('/api/scores?mode=daily&limit=100')).json();
-        expect(board.scores.filter((s: { name: string }) => s.name === 'Fabien')).toHaveLength(1);
+        const rows = board.scores.filter((s: { name: string }) => s.name === 'Fabien');
+        expect(rows).toHaveLength(1);
+        expect(rows[0].score).toBe(best.score);
     });
 
     test('le classement du jour est trié par score décroissant', async ({ request }) => {
