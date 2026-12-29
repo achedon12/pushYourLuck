@@ -6,6 +6,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 : typescript-eslint (8.x) n'accepte TypeScript que jusqu'à 6.
+      # Retirer cette entrée quand il prendra en charge TypeScript 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     # Les mises à jour de correctifs et mineures sont regroupées : cinq PR par
     # semaine pour des bumps de patch n'apportent rien et finissent ignorées.
     groups:
