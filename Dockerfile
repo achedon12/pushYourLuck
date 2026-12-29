@@ -99,10 +99,11 @@ ENV PORT=3000
 # Docker et le healthcheck, qui interroge 127.0.0.1, échoue en permanence.
 ENV HOSTNAME=0.0.0.0
 
-# `libstdc++` est la seule dépendance système du binaire Node sous musl
-# (elle tire `libgcc`). Sans elle, le conteneur démarre puis meurt sur un
-# « Error loading shared library ».
-RUN apk add --no-cache libstdc++ \
+# `libstdc++` (qui tire `libgcc`) et `libatomic` sont les dépendances système
+# du binaire Node sous musl. Sans elles, le conteneur démarre puis meurt sur un
+# « Error loading shared library ». `libatomic` est exigée depuis les dernières
+# images `node:26-alpine` : son absence fait redémarrer le conteneur en boucle.
+RUN apk add --no-cache libstdc++ libatomic \
     && addgroup -g 1001 -S nodejs \
     && adduser -S nextjs -u 1001
 
