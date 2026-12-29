@@ -46,7 +46,7 @@ correspond :
 
 Le détail — quoi tester, comment éviter un test instable, pourquoi les faux
 positifs comptent autant que les vrais positifs — est dans
-[`.claude/rules/tests.md`](.claude/rules/tests.md). Lis-le avant d'écrire ton
+[`docs/tests.md`](docs/tests.md). Lis-le avant d'écrire ton
 premier test, il est court.
 
 Les tests visuels ne tournent **pas** en intégration continue : le rendu des
