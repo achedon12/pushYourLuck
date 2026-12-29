@@ -47,7 +47,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   },
   "description": "Push Your Luck — jeu de risque et de deck, sur pushyourluck.net",
   "overrides": {
